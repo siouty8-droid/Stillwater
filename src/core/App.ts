@@ -200,13 +200,42 @@ export class App {
     });
 
     attachDebugWindow({
+      getState: () => ({
+        state: this.state,
+        hasRun: Boolean(this.run),
+        runTime: this.runManager.timer.elapsed,
+        purged: this.run?.gameplay.anomalies.purgedCount ?? 0,
+        totalAnomalies: this.run?.gameplay.anomalies.totalRequired ?? 0,
+        playerPos: this.run ? [this.run.player.position.x, this.run.player.position.y, this.run.player.position.z] : null,
+        entitiesCount: this.run?.ai.entities.length ?? 0,
+        audit: this.autopilot.lastAudit,
+      }),
       triggerEnding: (e: EndingId) => this.handleEnding(e),
       auditSeed: () => (this.run ? this.autopilot.audit(this.run.gameplay, this.run.ai) : null),
       toggleAutopilot: () => (this.run ? this.autopilot.toggle(this.run.gameplay, this.run.ai) : false),
       unlockBadge: (id: string) => this.achievements.unlock(id),
+      teleportToAnomaly: (idx = 0) => {
+        if (!this.run) return false;
+        const a = this.run.gameplay.anomalies.list.filter((x) => !x.purged && !x.type.isTrap && !x.type.isZero)[idx];
+        if (!a) return false;
+        const pos = a.pos.add(new Vector3(0, 0, -1.8));
+        pos.y = Math.max(0, a.pos.y - 0.8);
+        this.run.player.teleport(pos, 0);
+        return true;
+      },
+      unlockAllStrata: () => {
+        this.progression.addXp(80000);
+        this.mainMenu.render();
+      },
     });
 
-    this.renderer.engine.runRenderLoop(() => this.tick());
+    this.renderer.engine.runRenderLoop(() => {
+      try {
+        this.tick();
+      } catch (err) {
+        console.error("[STILLWATER] Erreur dans la boucle de rendu :", err);
+      }
+    });
     void this.bootMenu();
   }
 
@@ -232,6 +261,11 @@ export class App {
     this.fpsCounter.setVisible(s.showFps);
     this.hud.splits.setVisible(s.showSplits && this.state === "playing");
     this.hud.camOverlay.setStyle(this.cosmetics.getHudColor(), this.cosmetics.getCharm());
+    const l = s.keyboardLayout;
+    const k = (act: Parameters<KeyBindings["primaryLabel"]>[0]) => this.bindings.primaryLabel(act, l);
+    this.hud.updateControlsHint(
+      `[${k("flashlight")}] Lampe · [${k("camcorder")}] Viseur VHS · [${k("interact")}] Purger/Interagir · [${k("flash")}] Flash · [${k("lookBehind")}] Arrière · [${k("journal")}] Carnet · [${k("restart")}] Relancer`,
+    );
     if (this.run) {
       this.run.ghostRunner.setVisible(s.showGhost);
     }
@@ -242,6 +276,7 @@ export class App {
     for (const u of this.run.unsubs) u();
     this.run.ghostRunner.dispose();
     this.run.ai.dispose();
+    this.run.gameplay.dispose();
     this.run.player.dispose();
     this.run.world.dispose();
     this.run = null;
@@ -266,8 +301,12 @@ export class App {
   }
 
   async startRun(keepSeed: boolean): Promise<void> {
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
     this.sound.engine.unlock();
     this.input.exitPointerLock();
+    this.input.clearAll();
     this.mainMenu.hide();
     this.pauseMenu.hide();
     this.resultsScreen.hide();
@@ -375,7 +414,7 @@ export class App {
     this.sound.startRunAudio(stratum, dreamSeed);
 
     this.loading.show("Démarrage du caméscope...", 100);
-    await new Promise((r) => setTimeout(r, 120));
+    await new Promise((r) => setTimeout(r, 80));
     this.loading.hide();
 
     // Lancer la cinématique d'intro (10-12s), puis démarrer le chrono à la frame exacte de fin d'intro
@@ -448,22 +487,28 @@ export class App {
 
   private tick(): void {
     const now = performance.now();
-    const dt = Math.min(0.05, Math.max(0.001, (now - this.lastTime) / 1000));
+    const rawDt = Math.max(0.001, (now - this.lastTime) / 1000);
+    const dt = Math.min(0.05, rawDt);
     this.lastTime = now;
 
     this.renderer.dynamicRes.update(dt);
     this.fpsCounter.update(dt, this.renderer.dynamicRes.currentScale);
 
+    if (this.state === "loading") {
+      this.input.endFrame();
+      return;
+    }
+
     if (this.state === "menu") {
       this.menuBg.update(dt);
-      this.renderer.scene.render();
+      this.renderer.renderSafe();
       this.input.endFrame();
       return;
     }
 
     const r = this.run;
     if (!r) {
-      this.renderer.scene.render();
+      this.renderer.renderSafe();
       this.input.endFrame();
       return;
     }
@@ -481,7 +526,7 @@ export class App {
     this.renderer.postFx.underwater += ((r.player.submerged ? 1 : 0) - this.renderer.postFx.underwater) * Math.min(1, dt * 7);
 
     if (this.state === "intro" || this.state === "ending") {
-      r.director.update(dt, this.input);
+      r.director.update(dt, this.input, rawDt);
       r.gameplay.water.update(dt);
     } else if (this.state === "playing") {
       // Pause via Échap/P
@@ -509,7 +554,7 @@ export class App {
 
       // Relance rapide (maintenir R 0.5s)
       if (this.input.isDown("restart") && !this.gameOverlays.codeOpen) {
-        this.restartHold += dt;
+        this.restartHold += Math.min(0.25, rawDt);
         if (this.restartHold >= CONFIG.input.restartHold) {
           this.restartHold = 0;
           void this.startRun(true);
@@ -525,10 +570,10 @@ export class App {
       if (timedOut) {
         this.handleLoss("Confinement", "Le délai imparti est écoulé — la Strate s'est verrouillée définitivement.");
       } else {
+        this.autopilot.update(dt, r.gameplay, r.ai);
         r.player.update(dt, this.input, s, r.world.collision, (x, y, z) => r.gameplay.water.sampleAt(x, y, z));
         r.gameplay.update(dt, this.input);
         r.ai.update(dt);
-        this.autopilot.update(dt, r.gameplay, r.ai);
         r.ghostRunner.update(this.runManager.timer.elapsed);
         this.renderer.zoneCulling.update(r.player.position);
 
@@ -558,7 +603,7 @@ export class App {
       }
     }
 
-    this.renderer.scene.render();
+    this.renderer.renderSafe();
     this.input.endFrame();
   }
 }

@@ -121,6 +121,7 @@ export class CollisionWorld {
     dir: Vector3,
     maxDist: number,
     mask: number = CollisionMask.WORLD | CollisionMask.DOOR | CollisionMask.PROP,
+    ignoreId?: string,
   ): RaycastHit | null {
     const endX = origin.x + dir.x * maxDist;
     const endZ = origin.z + dir.z * maxDist;
@@ -134,7 +135,7 @@ export class CollisionWorld {
     let bestCollider: Collider | null = null;
 
     for (const c of candidates) {
-      if (c.kind !== "box") continue;
+      if (c.kind !== "box" || (ignoreId && c.id === ignoreId)) continue;
       const d = rayIntersectsBox(origin, dir, bestDist, c as BoxCollider);
       if (d !== null && d < bestDist) {
         bestDist = d;
@@ -154,12 +155,14 @@ export class CollisionWorld {
     from: Vector3,
     to: Vector3,
     mask: number = CollisionMask.WORLD | CollisionMask.DOOR,
+    margin = 0.12,
+    ignoreId?: string,
   ): boolean {
     const delta = to.subtract(from);
     const dist = delta.length();
-    if (dist < 0.05) return true;
+    if (dist <= margin + 0.05) return true;
     const dir = delta.scale(1 / dist);
-    const hit = this.raycast(from, dir, dist - 0.08, mask);
+    const hit = this.raycast(from, dir, dist - margin, mask, ignoreId);
     return hit === null;
   }
 

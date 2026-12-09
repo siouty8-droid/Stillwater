@@ -69,9 +69,9 @@ export function generateAnnexeLayout(rng: Rng): LayoutGrid {
     { id: "abyss_hatch", kind: "abyss_hatch", roomId: "abyss_alcove", ...c(2.5, 14.0, 0.1), yaw: 0 },
 
     { id: "core_terminal", kind: "core_terminal", roomId: "control_core", ...c(15.4, 8.2, 1.15), yaw: -Math.PI / 2 },
-    { id: "code_0", kind: "code_spot", roomId: "west_offices", ...c(2.15, 6.0, 1.65), yaw: Math.PI / 2, meta: "0" },
-    { id: "code_1", kind: "code_spot", roomId: "central_servers", ...c(8.0, 5.15, 1.65), yaw: 0, meta: "1" },
-    { id: "code_2", kind: "code_spot", roomId: "east_offices", ...c(13.2, 8.5, 1.65), yaw: -Math.PI / 2, meta: "2" },
+    { id: "code_0", kind: "code_spot", roomId: "west_offices", x: 2 * cs + 0.16, y: 1.65, z: 6.5 * cs, yaw: Math.PI / 2, meta: "0" },
+    { id: "code_1", kind: "code_spot", roomId: "central_servers", x: 8.5 * cs, y: 1.65, z: 5 * cs + 0.16, yaw: 0, meta: "1" },
+    { id: "code_2", kind: "code_spot", roomId: "east_offices", x: 14 * cs - 0.16, y: 1.65, z: 8.5 * cs, yaw: -Math.PI / 2, meta: "2" },
     { id: "radio_1047", kind: "radio_1047", roomId: "maintenance", ...c(15.8, 3.2, 0.95), yaw: -Math.PI / 2, meta: "3" },
 
     { id: "pump_main", kind: "pump", roomId: "pump_room", ...c(13.4, 10.6, 1.15), yaw: 0, meta: "filtration" },
@@ -89,7 +89,7 @@ export function generateAnnexeLayout(rng: Rng): LayoutGrid {
     { id: "hide_4", kind: "hiding_locker", roomId: "control_core", ...c(16.0, 9.2, 0), yaw: -Math.PI / 2 },
 
     { id: "lifeguard_chair", kind: "lifeguard_chair", roomId: "filtration", ...c(5.6, 11.4, -0.85), yaw: Math.PI * 0.25 },
-    { id: "mirror_spot", kind: "mirror_spot", roomId: "lockers", ...c(3.3, 11.4, 1.45), yaw: -Math.PI / 2 },
+    { id: "mirror_spot", kind: "mirror_spot", roomId: "lockers", x: 4 * cs - 0.18, y: 1.45, z: 11.5 * cs, yaw: -Math.PI / 2 },
     { id: "duck_37", kind: "duck_spot", roomId: chosenDuck.roomId, x: chosenDuck.x, y: chosenDuck.y, z: chosenDuck.z, yaw: rng.range(0, Math.PI * 2) },
 
     { id: "anom_01", kind: "anomaly_spot", roomId: "north_loop", ...c(4.5, 3.8, 0.8), yaw: 0 },

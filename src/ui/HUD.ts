@@ -22,6 +22,7 @@ export class HUD {
   private breathFill: HTMLDivElement;
   private flashEl: HTMLDivElement;
   private toastEl: HTMLDivElement;
+  private controlsHintEl: HTMLDivElement;
   private toastTimer = 0;
 
   constructor(parent: HTMLElement, events: EventBus) {
@@ -43,7 +44,7 @@ export class HUD {
         <div class="hud-bar-row breath-row hidden"><span>APNÉE</span><div class="hud-bar"><div class="hud-bar-fill bre"></div></div></div>
         <div class="hud-flash-chip">FLASH : PRÊT</div>
       </div>
-      <div class="hud-controls-hint">[F] Lampe · [Clic D / V] Viseur VHS · [E / Clic G] Purger/Interagir · [A] Flash · [Tab] Carnet · [R] Relancer</div>
+      <div class="hud-controls-hint"></div>
     `;
     parent.appendChild(this.el);
 
@@ -58,6 +59,7 @@ export class HUD {
     this.breathFill = this.el.querySelector(".hud-bar-fill.bre")!;
     this.flashEl = this.el.querySelector(".hud-flash-chip")!;
     this.toastEl = this.el.querySelector(".hud-toast")!;
+    this.controlsHintEl = this.el.querySelector(".hud-controls-hint")!;
 
     this.camOverlay = new CamcorderOverlay(this.el);
     this.holdRing = new HoldRing(this.el);
@@ -68,6 +70,10 @@ export class HUD {
       this.toastEl.className = `hud-toast tone-${tone ?? "info"}`;
       this.toastTimer = 3.8;
     });
+  }
+
+  updateControlsHint(hintText: string): void {
+    this.controlsHintEl.textContent = hintText;
   }
 
   setVisible(v: boolean): void {

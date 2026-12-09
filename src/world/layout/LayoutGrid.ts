@@ -107,10 +107,10 @@ export class LayoutGrid {
     const ca = this.get(ax, az);
     const cb = this.get(bx, bz);
     if (!ca || !ca.roomId) return false;
+    if (this.getDoorBetween(ax, az, bx, bz)) return false;
     if (!cb || !cb.roomId) return true;
     if (ca.roomId === cb.roomId) return false;
     if (this.hasOpenPassage(ax, az, bx, bz)) return false;
-    if (this.getDoorBetween(ax, az, bx, bz)) return false;
     return true;
   }
 }

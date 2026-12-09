@@ -56,8 +56,8 @@ export class AnomalyScanner {
       if (dist < nearestDist) nearestDist = dist;
       if (dist > CONFIG.camcorder.scanRange || dist < 0.1) continue;
       const dot = Vector3.Dot(to.scale(1 / dist), dir);
-      if (dot < 0.84) continue;
-      if (!world.collision.hasLineOfSight(eye, a.pos)) continue;
+      if (dot < 0.80) continue;
+      if (!world.collision.hasLineOfSight(eye, a.pos, 1 /* CollisionMask.WORLD */, 0.5)) continue;
       const score = dot * 2 - dist / CONFIG.camcorder.scanRange;
       if (score > bestScore) {
         bestScore = score;

@@ -25,14 +25,16 @@ export class DecalAtlas {
     ctx.fillRect(10, 10, 18, 172);
 
     ctx.fillStyle = fg;
-    ctx.font = "bold 46px monospace";
+    const titleText = title.slice(0, 28);
+    const fontSize = titleText.length > 20 ? 30 : titleText.length > 15 ? 36 : 42;
+    ctx.font = `bold ${fontSize}px monospace`;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillText(title.slice(0, 18), 44, 78);
+    ctx.fillText(titleText, 44, 78);
 
     ctx.fillStyle = accent;
-    ctx.font = "bold 24px monospace";
-    ctx.fillText(subtitle.slice(0, 32), 44, 134);
+    ctx.font = "bold 22px monospace";
+    ctx.fillText(subtitle.slice(0, 34), 44, 134);
 
     tex.update();
     this.textures.push(tex);

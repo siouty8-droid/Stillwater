@@ -131,7 +131,7 @@ export class Input {
   private onKeyDown = (e: KeyboardEvent): void => {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
     if (e.code === "Tab" || e.code === "Space" || e.code === "ArrowUp" || e.code === "ArrowDown") {
-      if (this.locked) e.preventDefault();
+      e.preventDefault();
     }
     if (!this.downCodes.has(e.code)) {
       this.pressedCodes.add(e.code);

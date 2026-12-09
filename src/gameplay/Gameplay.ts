@@ -39,6 +39,7 @@ export class Gameplay {
   readonly exits: ExitsSystem;
   readonly journal = new Journal();
   readonly scares: ScareEvents;
+  private unsubFlash: () => void;
 
   constructor(
     readonly ctx: GameplayContext,
@@ -68,9 +69,16 @@ export class Gameplay {
     );
     this.scares = new ScareEvents(ctx);
 
-    ctx.events.on("player:flash", ({ pos }) => {
+    this.unsubFlash = ctx.events.on("player:flash", ({ pos }) => {
       this.anomalies.handleFlash(pos, 13.5);
     });
+  }
+
+  dispose(): void {
+    this.unsubFlash();
+    this.noise.dispose();
+    this.exits.dispose();
+    this.interactions.clear();
   }
 
   update(dt: number, input: Input): void {

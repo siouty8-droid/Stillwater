@@ -45,6 +45,12 @@ export class Renderer {
     return scene;
   }
 
+  /** Rend la scène uniquement si elle est valide et possède une caméra active (évite No camera defined). */
+  renderSafe(): void {
+    if (!this.scene || this.scene.isDisposed || !this.scene.activeCamera) return;
+    this.scene.render();
+  }
+
   private onResize = (): void => {
     this.engine.resize();
   };

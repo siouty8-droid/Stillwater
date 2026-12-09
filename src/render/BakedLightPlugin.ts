@@ -34,6 +34,8 @@ export class BakedLightPlugin extends MaterialPluginBase {
   probe = [0.22, 0.25, 0.27, 1];
   probe2 = [0, 0, 0, 0];
   aoOnDynamic = 0.5;
+  /** Multiplicateur de caustiques pour ce matériau (0 sur sols secs et plafonds, 1 sur bassins). */
+  causticsMul = 0.35;
 
   constructor(material: Material) {
     super(material, "BakedLight", 250, { BAKE_ATTRIB: false, BAKE_UNIFORM: false }, true, true);
@@ -92,7 +94,7 @@ export class BakedLightPlugin extends MaterialPluginBase {
     const g = BakeGlobals;
     const f = g.flicker;
     ubo.updateFloat4("bakeParams", g.intensity, g.lockdown, g.pulse, this.aoOnDynamic);
-    ubo.updateFloat4("bakeExtra", g.time, g.waterLevel, g.causticsStrength, g.dissolve);
+    ubo.updateFloat4("bakeExtra", g.time, g.waterLevel, g.causticsStrength * this.causticsMul, g.dissolve);
     ubo.updateFloat4("bakeFlickerA", f[0]!, f[1]!, f[2]!, f[3]!);
     ubo.updateFloat4("bakeFlickerB", f[4]!, f[5]!, f[6]!, f[7]!);
     ubo.updateFloat4("bakeFlickerC", f[8]!, f[9]!, f[10]!, f[11]!);

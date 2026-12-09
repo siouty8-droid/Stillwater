@@ -11,12 +11,18 @@ export interface RecordedNoise extends NoiseEventPayload {
 export class NoiseSystem {
   readonly recent: RecordedNoise[] = [];
   private now = 0;
+  private unsub: () => void;
 
   constructor(events: EventBus) {
-    events.on("noise:emit", (payload) => {
+    this.unsub = events.on("noise:emit", (payload) => {
       this.recent.push({ ...payload, time: this.now });
       if (this.recent.length > 32) this.recent.shift();
     });
+  }
+
+  dispose(): void {
+    this.unsub();
+    this.recent.length = 0;
   }
 
   update(dt: number): void {

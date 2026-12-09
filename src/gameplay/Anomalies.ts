@@ -19,6 +19,9 @@ export interface ActiveAnomaly {
   /** Temps pendant lequel le joueur a détourné le regard lampe éteinte (dissipation Piège Écho). */
   dispelTimer: number;
   phase: number;
+  floorRel: number;
+  ceilRel: number;
+  surfaceRel: number;
   subParts: TransformNode[];
 }
 
@@ -70,6 +73,11 @@ export class AnomaliesSystem {
 
   private createInstance(id: string, type: AnomalyTypeDef, roomId: string, pos: Vector3): void {
     const { scene, world } = this.ctx;
+    const room = world.grid.roomsById.get(roomId);
+    const floorRel = (room?.floorY ?? 0) - pos.y;
+    const ceilRel = (room?.ceilingY ?? 3.6) - pos.y;
+    const surfaceRel = room && room.flooded ? room.waterSurfaceY - pos.y : floorRel + 0.05;
+
     const root = new TransformNode(id, scene);
     root.position.copyFrom(pos);
     const subParts: TransformNode[] = [];
@@ -83,11 +91,11 @@ export class AnomaliesSystem {
     switch (type.id) {
       case "walled_door": {
         const frame = MeshBuilder.CreateBox(`${id}_f`, { width: 1.15, height: 2.1, depth: 0.14 }, scene);
-        frame.position.y = 0.25;
+        frame.position.y = floorRel + 1.05;
         frame.material = world.materials.getSolid(scene, "anom_door_f", new Color3(0.22, 0.44, 0.48), 0.3, 0.4).material;
         frame.parent = root;
         const inner = MeshBuilder.CreateBox(`${id}_in`, { width: 0.96, height: 1.92, depth: 0.18 }, scene);
-        inner.position.y = 0.25;
+        inner.position.y = floorRel + 1.05;
         inner.material = tileMat;
         inner.parent = root;
         break;
@@ -95,12 +103,12 @@ export class AnomaliesSystem {
       case "infinite_stair": {
         for (let s = 0; s < 6; s++) {
           const step = MeshBuilder.CreateBox(`${id}_st_${s}`, { width: 1.2, height: 0.14, depth: 0.38 }, scene);
-          step.position.set(0, -0.35 - s * 0.18, s * 0.22 - 0.5);
+          step.position.set(0, floorRel + 0.08 - s * 0.16, s * 0.22 - 0.5);
           step.material = s > 3 ? darkInk : tileMat;
           step.parent = root;
         }
-        const pit = MeshBuilder.CreateBox(`${id}_pit`, { width: 1.3, height: 0.08, depth: 1.5 }, scene);
-        pit.position.y = -0.7;
+        const pit = MeshBuilder.CreateBox(`${id}_pit`, { width: 1.35, height: 0.08, depth: 1.55 }, scene);
+        pit.position.y = floorRel + 0.03;
         pit.material = darkInk;
         pit.parent = root;
         break;
@@ -116,11 +124,11 @@ export class AnomaliesSystem {
           "#190a14",
           "#ffd8e2",
           type.isTrap ? "#ff5277" : "#44f2e2",
-          1.35,
-          0.55,
+          1.45,
+          0.56,
         );
-        plate.position.y = 0.55;
-        plate.rotation.z = Math.PI; // inversé !
+        plate.position.y = floorRel + 1.65;
+        plate.rotation.z = Math.PI;
         plate.parent = root;
         subParts.push(plate);
         break;
@@ -129,7 +137,7 @@ export class AnomaliesSystem {
         for (let i = 0; i < 6; i++) {
           const t = MeshBuilder.CreateBox(`${id}_ft_${i}`, { width: 0.36, height: 0.06, depth: 0.36 }, scene);
           const a = (i / 6) * Math.PI * 2;
-          t.position.set(Math.cos(a) * 0.55, 0.25 + (i % 3) * 0.3, Math.sin(a) * 0.55);
+          t.position.set(Math.cos(a) * 0.55, floorRel + 0.95 + (i % 3) * 0.3, Math.sin(a) * 0.55);
           t.material = i % 2 === 0 ? glowCyan : tileMat;
           t.parent = root;
           subParts.push(t);
@@ -138,7 +146,7 @@ export class AnomaliesSystem {
       }
       case "ceiling_chair": {
         const chair = world.props.kit.createBench(`${id}_chair`);
-        chair.position.y = 1.65;
+        chair.position.y = ceilRel - 0.08;
         chair.rotation.z = Math.PI;
         chair.parent = root;
         subParts.push(chair);
@@ -147,11 +155,11 @@ export class AnomaliesSystem {
       case "reverse_clock": {
         const dial = MeshBuilder.CreateCylinder(`${id}_dial`, { diameter: 0.85, height: 0.08, tessellation: 18 }, scene);
         dial.rotation.x = Math.PI * 0.5;
-        dial.position.y = 0.65;
+        dial.position.y = floorRel + 1.75;
         dial.material = tileMat;
         dial.parent = root;
         const hand = MeshBuilder.CreateBox(`${id}_hand`, { width: 0.05, height: 0.34, depth: 0.06 }, scene);
-        hand.position.set(0, 0.65, 0.06);
+        hand.position.set(0, floorRel + 1.75, 0.06);
         hand.material = glowRed;
         hand.parent = root;
         subParts.push(hand);
@@ -160,13 +168,13 @@ export class AnomaliesSystem {
       case "boiling_basin":
       case "impossible_drain": {
         const ring = MeshBuilder.CreateTorus(`${id}_ring`, { diameter: 1.25, thickness: 0.08, tessellation: 18 }, scene);
-        ring.position.y = -0.3;
+        ring.position.y = surfaceRel + 0.06;
         ring.material = glowCyan;
         ring.parent = root;
         subParts.push(ring);
         for (let b = 0; b < 5; b++) {
           const bub = MeshBuilder.CreateSphere(`${id}_b_${b}`, { diameter: 0.18, segments: 8 }, scene);
-          bub.position.set(Math.cos(b * 1.3) * 0.35, -0.1, Math.sin(b * 1.3) * 0.35);
+          bub.position.set(Math.cos(b * 1.3) * 0.35, surfaceRel + 0.15, Math.sin(b * 1.3) * 0.35);
           bub.material = glowCyan;
           bub.parent = root;
           subParts.push(bub);
@@ -178,9 +186,9 @@ export class AnomaliesSystem {
         const fpMat = world.materials.getSolid(scene, "anom_fp", new Color3(0.08, 0.34, 0.42), 0.1, 0.2, { alpha: 0.85 }).material;
         fpMat.albedoTexture = fpTex;
         for (let i = 0; i < 5; i++) {
-          const p = MeshBuilder.CreatePlane(`${id}_fp_${i}`, { width: 0.36, height: 0.52 }, scene);
+          const p = MeshBuilder.CreatePlane(`${id}_fp_${i}`, { width: 0.38, height: 0.54 }, scene);
           p.rotation.x = Math.PI * 0.5;
-          p.position.set((i % 2 === 0 ? -0.16 : 0.16), -0.58, i * 0.45 - 0.9);
+          p.position.set(i % 2 === 0 ? -0.16 : 0.16, surfaceRel + 0.04, i * 0.45 - 0.9);
           p.material = fpMat;
           p.parent = root;
           subParts.push(p);
@@ -193,15 +201,15 @@ export class AnomaliesSystem {
           `${id}_buoy`,
           type.isTrap ? new Color3(0.95, 0.2, 0.45) : new Color3(0.96, 0.42, 0.14),
         );
-        buoy.position.y = -0.25;
+        buoy.position.y = surfaceRel + 0.12;
         buoy.parent = root;
         subParts.push(buoy);
         break;
       }
       case "ink_water": {
-        const dome = MeshBuilder.CreateSphere(`${id}_ink`, { diameter: 1.35, segments: 14 }, scene);
-        dome.scaling.set(1.1, 0.75, 1.1);
-        dome.position.y = -0.15;
+        const dome = MeshBuilder.CreateSphere(`${id}_ink`, { diameter: 1.4, segments: 14 }, scene);
+        dome.scaling.set(1.1, 0.72, 1.1);
+        dome.position.y = surfaceRel + 0.28;
         dome.material = darkInk;
         dome.parent = root;
         subParts.push(dome);
@@ -210,7 +218,7 @@ export class AnomaliesSystem {
       case "upward_drops": {
         for (let i = 0; i < 8; i++) {
           const drop = MeshBuilder.CreateSphere(`${id}_dr_${i}`, { diameter: 0.12, segments: 6 }, scene);
-          drop.position.set(((i % 4) - 1.5) * 0.35, (i * 0.35) % 2.1 - 0.4, (Math.floor(i / 4) - 0.5) * 0.5);
+          drop.position.set(((i % 4) - 1.5) * 0.35, floorRel + 0.3 + ((i * 0.35) % 2.4), (Math.floor(i / 4) - 0.5) * 0.5);
           drop.material = glowCyan;
           drop.parent = root;
           subParts.push(drop);
@@ -219,11 +227,11 @@ export class AnomaliesSystem {
       }
       case "white_silence": {
         const speaker = MeshBuilder.CreateBox(`${id}_spk`, { width: 0.55, height: 0.78, depth: 0.42 }, scene);
-        speaker.position.y = 0.2;
+        speaker.position.y = floorRel + 0.95;
         speaker.material = darkInk;
         speaker.parent = root;
         const halo = MeshBuilder.CreateTorus(`${id}_halo`, { diameter: 0.95, thickness: 0.04, tessellation: 18 }, scene);
-        halo.position.y = 0.2;
+        halo.position.y = floorRel + 0.95;
         halo.material = world.materials.emissive.get(scene, "anom_white", new Color3(0.95, 0.98, 1.0), 1.6);
         halo.parent = root;
         subParts.push(halo);
@@ -231,9 +239,9 @@ export class AnomaliesSystem {
       }
       case "heartbeat_neon":
       case "echo_trap_neon": {
-        const bar = MeshBuilder.CreateCylinder(`${id}_neon`, { diameter: 0.14, height: 1.6, tessellation: 10 }, scene);
+        const bar = MeshBuilder.CreateCylinder(`${id}_neon`, { diameter: 0.16, height: 1.65, tessellation: 10 }, scene);
         bar.rotation.z = Math.PI * 0.5;
-        bar.position.y = 0.9;
+        bar.position.y = Math.min(ceilRel - 0.2, floorRel + 2.4);
         bar.material = type.isTrap ? glowViolet : glowRed;
         bar.parent = root;
         subParts.push(bar);
@@ -241,7 +249,7 @@ export class AnomaliesSystem {
       }
       case "sos_spotlight": {
         const lamp = MeshBuilder.CreateSphere(`${id}_sos`, { diameter: 0.38, segments: 10 }, scene);
-        lamp.position.y = -0.2;
+        lamp.position.y = floorRel + 0.25;
         lamp.material = glowCyan;
         lamp.parent = root;
         subParts.push(lamp);
@@ -249,11 +257,11 @@ export class AnomaliesSystem {
       }
       case "desync_vent": {
         const vent = MeshBuilder.CreateBox(`${id}_vent`, { width: 0.85, height: 0.55, depth: 0.16 }, scene);
-        vent.position.y = 0.5;
+        vent.position.y = floorRel + 1.45;
         vent.material = world.materials.getSolid(scene, "anom_vent", new Color3(0.35, 0.42, 0.46), 0.5, 0.4).material;
         vent.parent = root;
         const wave = MeshBuilder.CreateTorus(`${id}_wave`, { diameter: 0.65, thickness: 0.04, tessellation: 14 }, scene);
-        wave.position.y = 0.5;
+        wave.position.y = floorRel + 1.45;
         wave.material = glowCyan;
         wave.parent = root;
         subParts.push(wave);
@@ -261,11 +269,11 @@ export class AnomaliesSystem {
       }
       case "anomaly_zero": {
         const mono = MeshBuilder.CreateBox(`${id}_mono`, { width: 0.72, height: 1.85, depth: 0.72 }, scene);
-        mono.position.y = 0.4;
+        mono.position.y = floorRel + 1.15;
         mono.material = darkInk;
         mono.parent = root;
         const ring = MeshBuilder.CreateTorus(`${id}_zring`, { diameter: 1.4, thickness: 0.06, tessellation: 20 }, scene);
-        ring.position.y = 0.5;
+        ring.position.y = floorRel + 1.25;
         ring.material = glowViolet;
         ring.parent = root;
         subParts.push(mono, ring);
@@ -283,6 +291,9 @@ export class AnomaliesSystem {
       discovered: false,
       dispelTimer: 0,
       phase: this.ctx.rng.range(0, Math.PI * 2),
+      floorRel,
+      ceilRel,
+      surfaceRel,
       subParts,
     });
   }
@@ -367,7 +378,7 @@ export class AnomaliesSystem {
 
       if (a.type.id === "floating_tiles") {
         a.subParts.forEach((p, idx) => {
-          p.position.y = 0.28 + (idx % 3) * 0.28 + Math.sin(t * 2.1 + idx) * 0.14;
+          p.position.y = a.floorRel + 0.95 + (idx % 3) * 0.28 + Math.sin(t * 2.1 + idx) * 0.14;
           p.rotation.y += dt * (0.4 + idx * 0.1);
         });
       } else if (a.type.id === "reverse_clock" && a.subParts[0]) {
@@ -375,7 +386,7 @@ export class AnomaliesSystem {
       } else if (a.type.id === "upward_drops") {
         a.subParts.forEach((p, idx) => {
           p.position.y += dt * (0.9 + (idx % 3) * 0.25);
-          if (p.position.y > 2.2) p.position.y = -0.4;
+          if (p.position.y > a.ceilRel - 0.15) p.position.y = a.floorRel + 0.15;
         });
       } else if (a.type.id === "boiling_basin" || a.type.id === "impossible_drain") {
         if (this.rippleTick > 0.75) {
@@ -383,7 +394,7 @@ export class AnomaliesSystem {
         }
         a.subParts.forEach((p, idx) => {
           if (idx === 0) p.rotation.y += dt * 1.4;
-          else p.position.y = -0.15 + Math.abs(Math.sin(t * 4.5 + idx)) * 0.35;
+          else p.position.y = a.surfaceRel + 0.08 + Math.abs(Math.sin(t * 4.5 + idx)) * 0.35;
         });
       } else if (a.type.id === "stalking_buoy") {
         const toAnom = a.pos.subtract(playerPos);

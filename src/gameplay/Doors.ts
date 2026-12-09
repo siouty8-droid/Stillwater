@@ -91,14 +91,33 @@ export class DoorsSystem {
       };
 
       if (slot.def.kind === "door404") {
-        // Faux couloir jaune infini visible 2.5s derrière la Porte 404
+        // Vrai faux couloir jaune infini creux visible 2.5s derrière la Porte 404 (côté -X des vestiaires)
         const hall = new TransformNode("hall_404", scene);
-        hall.position.set(slot.cx - 2.6, slot.cy, slot.cz);
-        const yellowMat = world.materials.emissive.get(scene, "hall404_yellow", new Color3(0.95, 0.88, 0.42), 1.4);
-        const box = MeshBuilder.CreateBox("hall_404_box", { width: 5.0, height: 2.6, depth: 1.6 }, scene);
-        box.position.y = 1.3;
-        box.material = yellowMat;
-        box.parent = hall;
+        hall.position.set(slot.cx - 4.2, slot.cy, slot.cz);
+        const wallY = world.materials.emissive.get(scene, "hall404_wall", new Color3(0.92, 0.84, 0.42), 1.0);
+        const floorY = world.materials.emissive.get(scene, "hall404_floor", new Color3(0.68, 0.58, 0.28), 0.85);
+        const neonY = world.materials.emissive.get(scene, "hall404_neon", new Color3(1.0, 0.98, 0.78), 2.2);
+
+        const fl = MeshBuilder.CreateBox("h404_fl", { width: 8.4, height: 0.1, depth: 2.2 }, scene);
+        fl.position.y = 0.02;
+        fl.material = floorY;
+        fl.parent = hall;
+        const cl = MeshBuilder.CreateBox("h404_cl", { width: 8.4, height: 0.1, depth: 2.2 }, scene);
+        cl.position.y = 2.65;
+        cl.material = wallY;
+        cl.parent = hall;
+        for (const sz of [-1.05, 1.05]) {
+          const sw = MeshBuilder.CreateBox(`h404_w_${sz}`, { width: 8.4, height: 2.7, depth: 0.12 }, scene);
+          sw.position.set(0, 1.35, sz);
+          sw.material = wallY;
+          sw.parent = hall;
+        }
+        for (let i = 0; i < 3; i++) {
+          const strip = MeshBuilder.CreateBox(`h404_n_${i}`, { width: 1.4, height: 0.08, depth: 0.3 }, scene);
+          strip.position.set(2.2 - i * 2.5, 2.55, 0);
+          strip.material = neonY;
+          strip.parent = hall;
+        }
         hall.setEnabled(false);
         state.hall404Node = hall;
       }

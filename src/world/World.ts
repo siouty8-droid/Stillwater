@@ -82,14 +82,21 @@ export class World {
     const seedNum = rng.int(1, 999999);
     const t = this.theme;
     const [wall, wallAccent, floor, basinFloor, ceiling, pillar, metal] = await Promise.all([
-      this.materials.getTextured(scene, "arch_wall", t.wallTex, { seed: seedNum + 1, uScale: 1.5, vScale: 1.5 }),
-      this.materials.getTextured(scene, "arch_wall_acc", t.wallAccentTex, { seed: seedNum + 2, uScale: 1.5, vScale: 1.5 }),
-      this.materials.getTextured(scene, "arch_floor", t.floorTex, { seed: seedNum + 3, uScale: 3, vScale: 3 }),
-      this.materials.getTextured(scene, "arch_basin", t.basinFloorTex, { seed: seedNum + 4, uScale: 3, vScale: 3 }),
-      this.materials.getTextured(scene, "arch_ceil", t.ceilingTex, { seed: seedNum + 5, uScale: 3, vScale: 3 }),
-      this.materials.getTextured(scene, "arch_pillar", t.pillarTex, { seed: seedNum + 6, uScale: 1, vScale: 2 }),
+      this.materials.getTextured(scene, "arch_wall", t.wallTex, { seed: seedNum + 1, uScale: 1, vScale: 1 }),
+      this.materials.getTextured(scene, "arch_wall_acc", t.wallAccentTex, { seed: seedNum + 2, uScale: 1, vScale: 1 }),
+      this.materials.getTextured(scene, "arch_floor", t.floorTex, { seed: seedNum + 3, uScale: 1, vScale: 1 }),
+      this.materials.getTextured(scene, "arch_basin", t.basinFloorTex, { seed: seedNum + 4, uScale: 1, vScale: 1 }),
+      this.materials.getTextured(scene, "arch_ceil", t.ceilingTex, { seed: seedNum + 5, uScale: 1, vScale: 1 }),
+      this.materials.getTextured(scene, "arch_pillar", t.pillarTex, { seed: seedNum + 6, uScale: 1, vScale: 1 }),
       this.materials.getTextured(scene, "arch_metal", t.metalTex, { seed: seedNum + 7, metallic: 0.58, roughness: 0.44 }),
     ]);
+
+    floor.baked.causticsMul = 0;
+    ceiling.baked.causticsMul = 0;
+    basinFloor.baked.causticsMul = 1.0;
+    wall.baked.causticsMul = 0.28;
+    wallAccent.baked.causticsMul = 0.28;
+    pillar.baked.causticsMul = 0.35;
 
     const archMats: ArchMaterials = {
       wall: wall.material,

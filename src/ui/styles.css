@@ -523,7 +523,7 @@ html, body, #renderCanvas {
 
 .hud-bottom-left {
   position: fixed;
-  bottom: 34px;
+  bottom: 46px;
   left: 18px;
   width: 215px;
   background: var(--bg-dark);
@@ -579,11 +579,16 @@ html, body, #renderCanvas {
 
 .hud-controls-hint {
   position: fixed;
-  bottom: 8px;
+  bottom: 10px;
   left: 18px;
+  background: rgba(6, 15, 20, 0.80);
+  border: 1px solid rgba(79, 242, 228, 0.22);
+  border-radius: 7px;
+  padding: 4px 11px;
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  color: rgba(220, 240, 246, 0.65);
+  color: #daf4f8;
+  backdrop-filter: blur(6px);
 }
 
 /* HoldRing */
@@ -629,12 +634,17 @@ html, body, #renderCanvas {
 
 .vhs-top-bar {
   position: absolute;
-  top: 10px;
-  right: 16px;
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
   gap: 14px;
   align-items: center;
-  font-size: 0.82rem;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(5, 13, 18, 0.78);
+  border: 1px solid rgba(79, 242, 228, 0.35);
+  font-size: 0.78rem;
   color: var(--vhs-accent);
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
 }

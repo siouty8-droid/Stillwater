@@ -27,14 +27,14 @@ export class Camcorder {
       "camcorder_spot",
       new Vector3(0, 1.6, 0),
       new Vector3(0, 0, 1),
-      Math.PI * 0.42,
-      10,
+      Math.PI * 0.36,
+      18,
       scene,
     );
-    this.light.diffuse = new Color3(0.92, 0.98, 1.0);
-    this.light.specular = new Color3(0.65, 0.85, 0.9);
-    this.light.intensity = 3.2;
-    this.light.range = 24;
+    this.light.diffuse = new Color3(0.88, 0.96, 1.0);
+    this.light.specular = new Color3(0.45, 0.62, 0.68);
+    this.light.intensity = 1.35;
+    this.light.range = 22;
   }
 
   configure(flashCooldownMax: number, drainMul: number): void {
@@ -93,10 +93,10 @@ export class Camcorder {
     this.light.direction.copyFrom(camDir);
 
     if (!this.lightOn || this.jamTimer > 0) {
-      this.light.intensity = this.jamTimer > 0 ? (Math.random() > 0.65 ? 1.8 : 0.05) : 0;
+      this.light.intensity = this.jamTimer > 0 ? (Math.random() > 0.65 ? 1.1 : 0.04) : 0;
     } else {
       const lowFlicker = this.battery < 15 ? 0.55 + 0.45 * Math.sin(performance.now() * 0.04) : 1;
-      this.light.intensity = (this.vhsActive ? 3.8 : 3.1) * lowFlicker;
+      this.light.intensity = (this.vhsActive ? 1.65 : 1.25) * lowFlicker;
     }
   }
 

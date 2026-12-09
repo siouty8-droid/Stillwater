@@ -81,9 +81,9 @@ export function generateReservoirLayout(rng: Rng): LayoutGrid {
     { id: "abyss_hatch", kind: "abyss_hatch", roomId: "abyss_alcove", ...c(4.6, 13.3, 0.1), yaw: 0 },
 
     { id: "core_terminal", kind: "core_terminal", roomId: "control_core", ...c(12.4, 12.4, 2.75), yaw: -Math.PI / 2 },
-    { id: "code_0", kind: "code_spot", roomId: "west_catwalk", ...c(1.15, 6.2, 3.2), yaw: Math.PI / 2, meta: "0" },
-    { id: "code_1", kind: "code_spot", roomId: "east_catwalk", ...c(15.35, 6.2, 3.2), yaw: -Math.PI / 2, meta: "1" },
-    { id: "code_2", kind: "code_spot", roomId: "drainage_vault", ...c(8.0, 13.35, 1.7), yaw: Math.PI, meta: "2" },
+    { id: "code_0", kind: "code_spot", roomId: "west_catwalk", x: 1 * cs + 0.16, y: 3.2, z: 6.5 * cs, yaw: Math.PI / 2, meta: "0" },
+    { id: "code_1", kind: "code_spot", roomId: "east_catwalk", x: 16 * cs - 0.16, y: 3.2, z: 6.5 * cs, yaw: -Math.PI / 2, meta: "1" },
+    { id: "code_2", kind: "code_spot", roomId: "drainage_vault", x: 8.5 * cs, y: 1.7, z: 14 * cs - 0.16, yaw: Math.PI, meta: "2" },
     { id: "radio_1047", kind: "radio_1047", roomId: "maintenance", ...c(16.0, 2.8, 2.55), yaw: -Math.PI / 2, meta: "3" },
 
     { id: "pump_main", kind: "pump", roomId: "pump_room", ...c(14.5, 12.0, 1.15), yaw: 0, meta: "main_reservoir" },
@@ -101,7 +101,7 @@ export function generateReservoirLayout(rng: Rng): LayoutGrid {
     { id: "hide_4", kind: "hiding_locker", roomId: "control_core", ...c(13.4, 13.2, 1.6), yaw: -Math.PI / 2 },
 
     { id: "lifeguard_chair", kind: "lifeguard_chair", roomId: "north_catwalk", ...c(8.5, 4.2, 1.6), yaw: 0 },
-    { id: "mirror_spot", kind: "mirror_spot", roomId: "lockers", ...c(3.75, 12.2, 3.05), yaw: -Math.PI / 2 },
+    { id: "mirror_spot", kind: "mirror_spot", roomId: "lockers", x: 4 * cs - 0.18, y: 3.05, z: 12.5 * cs, yaw: -Math.PI / 2 },
     { id: "duck_37", kind: "duck_spot", roomId: chosenDuck.roomId, x: chosenDuck.x, y: chosenDuck.y, z: chosenDuck.z, yaw: rng.range(0, Math.PI * 2) },
 
     { id: "anom_01", kind: "anomaly_spot", roomId: "north_catwalk", ...c(4.6, 3.8, 2.4), yaw: 0 },

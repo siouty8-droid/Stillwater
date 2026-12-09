@@ -20,13 +20,14 @@ export class AiSystem {
   readonly undertow: UndertowEvent;
   readonly entities: EntityBase[] = [];
   nearestDist = 999;
+  private unsubFlash: () => void;
 
   constructor(private readonly gameplay: Gameplay) {
     this.nav = new Navigation(gameplay.ctx.world, gameplay.ctx.world.collision);
     this.wetTracks = new WetTracks(gameplay.ctx.scene, gameplay.ctx.world.materials);
     this.undertow = new UndertowEvent(gameplay);
 
-    gameplay.ctx.events.on("player:flash", ({ pos }) => {
+    this.unsubFlash = gameplay.ctx.events.on("player:flash", ({ pos }) => {
       for (const e of this.entities) {
         if (e.position.subtract(pos).length() <= CONFIG.camcorder.flashRange) {
           e.stun(CONFIG.camcorder.flashStunDuration);
@@ -90,6 +91,7 @@ export class AiSystem {
   }
 
   dispose(): void {
+    this.unsubFlash();
     for (const e of this.entities) e.dispose();
     this.entities.length = 0;
     this.wetTracks.dispose();

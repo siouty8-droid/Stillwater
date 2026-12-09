@@ -96,14 +96,14 @@ export class Director {
     this.shakeAmp = Math.max(this.shakeAmp, amp);
   }
 
-  update(dt: number, input: Input): void {
+  update(dt: number, input: Input, rawDt = dt): void {
     const sc = this.script;
     if (!this.active || !sc) return;
 
     this.overlay.update(dt);
 
     if (input.isDown("skip")) {
-      this.skipHeld += dt;
+      this.skipHeld += Math.min(0.25, rawDt);
       this.overlay.setSkipProgress(this.skipHeld / CONFIG.input.skipHold);
       if (this.skipHeld >= CONFIG.input.skipHold) {
         this.finish();

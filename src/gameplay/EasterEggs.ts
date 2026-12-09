@@ -2,24 +2,35 @@ import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { CONFIG } from "../config";
+import { CollisionMask, makeBox } from "../physics/Collider";
 import type { GameplayContext } from "./Context";
 import type { InteractionSystem } from "./Interaction";
 import type { Inventory } from "./Inventory";
 
 /**
  * Implémente les 6 Easter Eggs jouables de STILLWATER :
- * 1. Le Canard #37 (POUIC géant réverbéré qui rameute les entités à 35m -> badge "Couic Fatal")
+ * 1. Le Canard #37 (scanner au Caméscope VHS ou interagir -> POUIC réverbéré + bruit 35m + badge "Couic Fatal")
  * 2. La Porte 404 (gérée dans Doors.ts -> badge "Mauvais Étage")
  * 3. La Radio 104.7 (Morse synthétisé + 4e chiffre du Code du Noyau -> badge "Fréquence Fantôme")
- * 4. La Seed Secrète LEVEL37 / SUBLIMITY (déclenchée dès le début de run -> badge "Rêve Lucide")
+ * 4. La Seed Secrète LEVEL37 / SUBLIMITY (déclenchée en début de run -> badge "Rêve Lucide")
  * 5. Le Reflet Retardé (miroir vestiaires : ombre floue avec 0.5s de retard -> badge "Décalage")
- * 6. La Chaise du Maître-Nageur (immobile 15s sans lampe -> mélodie zen + badge "Fin de Service")
+ * 6. La Chaise du Maître-Nageur (plateforme collider solide, immobile 15s sans lampe -> mélodie zen + badge "Fin de Service")
  */
 export class EasterEggsSystem {
+  private duckPos = Vector3.Zero();
+  private hasDuck = false;
   private duckTriggered = false;
+  private duckScanHold = 0;
+  private duckCooldown = 0;
+
   private radioTriggered = false;
+
+  private dreamPending = false;
+  private dreamDelay = 1.0;
+
   private mirrorTriggered = false;
   private mirrorDelay = -1;
+  private mirrorHideTimer = -1;
   private mirrorShadow: { setEnabled: (v: boolean) => void } | null = null;
   private mirrorPos = Vector3.Zero();
 
@@ -37,45 +48,50 @@ export class EasterEggsSystem {
     this.setupAll();
   }
 
+  private triggerDuck(): void {
+    if (this.duckCooldown > 0) return;
+    this.duckCooldown = 2.0;
+    const { sound, events } = this.ctx;
+    sound.sfx.playDuckSqueak();
+    events.emit("noise:emit", {
+      pos: this.duckPos.clone(),
+      radius: CONFIG.gameplay.duckNoiseRadius,
+      kind: "duck",
+      priority: 5,
+    });
+    if (!this.duckTriggered) {
+      this.duckTriggered = true;
+      events.emit("easter:triggered", { id: "duck37" });
+    }
+    events.emit("hud:toast", { text: "POUIC !! Tout le complexe vient de l'entendre !", tone: "danger" });
+  }
+
   private setupAll(): void {
     const { scene, world, events, sound, resetCode, dreamSeed } = this.ctx;
     const kit = world.props.kit;
 
-    // 4. Seed secrète LEVEL37 / SUBLIMITY
+    // 4. Seed secrète LEVEL37 / SUBLIMITY (déclenchée proprement dans update(dt))
     if (dreamSeed) {
-      setTimeout(() => {
-        events.emit("easter:triggered", { id: "dreamSeed" });
-        events.emit("hud:toast", { text: "SEED ONIRIQUE ACTIVE — Variante Pastel Cristalline", tone: "ok" });
-      }, 900);
+      this.dreamPending = true;
+      this.dreamDelay = 1.0;
     }
 
     for (const poi of world.grid.layout.pois) {
       // 1. Le Canard #37
       if (poi.kind === "duck_spot") {
+        this.hasDuck = true;
+        this.duckPos.set(poi.x, poi.y, poi.z);
         const duck = world.props.track(kit.createDuck37("easter_duck_37"));
-        duck.position.set(poi.x, poi.y, poi.z);
+        duck.position.copyFrom(this.duckPos);
         duck.rotation.y = poi.yaw;
 
         this.interactions.register({
           id: "int_duck_37",
-          position: new Vector3(poi.x, poi.y, poi.z),
+          position: this.duckPos.clone(),
           radius: 2.8,
           enabled: true,
-          getPrompt: () => (this.duckTriggered ? "Scanner à nouveau le Canard #37 (POUIC !)" : "Scanner le Canard #37"),
-          onInteract: () => {
-            sound.sfx.playDuckSqueak();
-            events.emit("noise:emit", {
-              pos: new Vector3(poi.x, poi.y, poi.z),
-              radius: CONFIG.gameplay.duckNoiseRadius,
-              kind: "duck",
-              priority: 5,
-            });
-            if (!this.duckTriggered) {
-              this.duckTriggered = true;
-              events.emit("easter:triggered", { id: "duck37" });
-            }
-            events.emit("hud:toast", { text: "POUIC !! Tout le complexe vient de l'entendre !", tone: "danger" });
-          },
+          getPrompt: () => (this.duckTriggered ? "Presser à nouveau le Canard #37 (POUIC !)" : "Scanner le Canard #37"),
+          onInteract: () => this.triggerDuck(),
         });
       }
 
@@ -127,17 +143,32 @@ export class EasterEggsSystem {
         this.mirrorShadow = shadow;
       }
 
-      // 6. La Chaise du Maître-Nageur (Pause Zen 15s sans lampe)
+      // 6. La Chaise du Maître-Nageur (avec plateforme solide pour ne pas retomber !)
       if (poi.kind === "lifeguard_chair") {
         this.lifeguardPos.set(poi.x, poi.y, poi.z);
         const chair = world.props.track(kit.createLifeguardChair("easter_lifeguard"));
         chair.position.set(poi.x, poi.y, poi.z);
         chair.rotation.y = poi.yaw;
 
+        // Collider solide du siège à y = poi.y + 2.02 pour soutenir le joueur
+        world.collision.add(
+          makeBox(
+            "col_lifeguard_seat",
+            poi.x,
+            poi.y + 1.98,
+            poi.z,
+            1.05,
+            0.14,
+            1.05,
+            CollisionMask.WORLD | CollisionMask.PLAYER_ONLY,
+            "lifeguard_seat",
+          ),
+        );
+
         this.interactions.register({
           id: "int_lifeguard_chair",
           position: new Vector3(poi.x, poi.y + 1.4, poi.z),
-          radius: 3.0,
+          radius: 3.1,
           enabled: true,
           getPrompt: () =>
             this.onLifeguardChair
@@ -147,11 +178,11 @@ export class EasterEggsSystem {
             if (this.onLifeguardChair) {
               this.onLifeguardChair = false;
               this.zenTimer = 0;
-              this.ctx.player.teleport(new Vector3(poi.x + 1.2, poi.y, poi.z + 1.2));
+              this.ctx.player.teleport(new Vector3(poi.x + 1.35, poi.y, poi.z + 1.35));
             } else {
               this.onLifeguardChair = true;
               this.zenTimer = 0;
-              this.ctx.player.teleport(new Vector3(poi.x, poi.y + 2.1, poi.z), poi.yaw);
+              this.ctx.player.teleport(new Vector3(poi.x, poi.y + 2.08, poi.z), poi.yaw);
               events.emit("hud:toast", {
                 text: "Sur la chaise haute... Coupez la lampe et restez immobile 15s pour souffler.",
                 tone: "info",
@@ -164,13 +195,45 @@ export class EasterEggsSystem {
   }
 
   update(dt: number): void {
-    const { player, events, sound } = this.ctx;
+    const { player, world, events, sound } = this.ctx;
+
+    if (this.dreamPending && player.controlEnabled) {
+      this.dreamDelay -= dt;
+      if (this.dreamDelay <= 0) {
+        this.dreamPending = false;
+        events.emit("easter:triggered", { id: "dreamSeed" });
+        events.emit("hud:toast", { text: "SEED ONIRIQUE ACTIVE — Variante Pastel Cristalline", tone: "ok" });
+      }
+    }
+
+    // 1. Scan du Canard #37 au Caméscope VHS (en plus de l'interaction E)
+    if (this.duckCooldown > 0) this.duckCooldown = Math.max(0, this.duckCooldown - dt);
+    if (this.hasDuck && player.camcorder.vhsActive && this.duckCooldown <= 0) {
+      const toDuck = this.duckPos.subtract(player.eyePosition);
+      const dist = toDuck.length();
+      if (dist < 8.5 && dist > 0.1) {
+        const dot = Vector3.Dot(toDuck.scale(1 / dist), player.rig.getForwardVector());
+        if (dot > 0.92 && world.collision.hasLineOfSight(player.eyePosition, this.duckPos, CollisionMask.WORLD, 0.35)) {
+          this.duckScanHold += dt;
+          if (this.duckScanHold >= 0.45) {
+            this.duckScanHold = 0;
+            this.triggerDuck();
+          }
+        } else {
+          this.duckScanHold = 0;
+        }
+      } else {
+        this.duckScanHold = 0;
+      }
+    } else {
+      this.duckScanHold = 0;
+    }
 
     // 5. Détection du Reflet Retardé (allumer la lampe devant le miroir)
     if (!this.mirrorTriggered && this.mirrorPos.lengthSquared() > 1) {
       const dist = player.eyePosition.subtract(this.mirrorPos).length();
       const turnedOn = player.camcorder.lightOn && !this.lastLightState;
-      if (dist < 3.6 && turnedOn && this.mirrorDelay < 0) {
+      if (dist < 4.2 && turnedOn && this.mirrorDelay < 0) {
         this.mirrorDelay = 0.5;
       }
       if (this.mirrorDelay >= 0) {
@@ -178,12 +241,19 @@ export class EasterEggsSystem {
         if (this.mirrorDelay <= 0) {
           this.mirrorTriggered = true;
           this.mirrorDelay = -1;
+          this.mirrorHideTimer = 1.8;
           this.mirrorShadow?.setEnabled(true);
           sound.sfx.playEntityTell("column");
           events.emit("easter:triggered", { id: "delayedMirror" });
           events.emit("hud:toast", { text: "Votre reflet vient de réagir avec 0,5s de retard...", tone: "warn" });
-          setTimeout(() => this.mirrorShadow?.setEnabled(false), 1800);
         }
+      }
+    }
+    if (this.mirrorHideTimer >= 0) {
+      this.mirrorHideTimer -= dt;
+      if (this.mirrorHideTimer <= 0) {
+        this.mirrorHideTimer = -1;
+        this.mirrorShadow?.setEnabled(false);
       }
     }
     this.lastLightState = player.camcorder.lightOn;
@@ -191,7 +261,7 @@ export class EasterEggsSystem {
     // 6. Chaise du Maître-Nageur : 15s immobile sans lampe
     if (this.onLifeguardChair && !this.zenTriggered) {
       const dist = Math.hypot(player.position.x - this.lifeguardPos.x, player.position.z - this.lifeguardPos.z);
-      if (dist > 1.8) {
+      if (dist > 1.8 || player.position.y < this.lifeguardPos.y + 1.5) {
         this.onLifeguardChair = false;
         this.zenTimer = 0;
       } else if (!player.camcorder.lightOn && player.stillTimer > 0.4) {

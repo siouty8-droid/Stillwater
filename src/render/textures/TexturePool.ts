@@ -3,7 +3,7 @@ import { Texture } from "@babylonjs/core/Materials/Textures/texture";
 import { Engine } from "@babylonjs/core/Engines/engine";
 import type { Scene } from "@babylonjs/core/scene";
 import type { GeneratedTextureSet, ProceduralTextureId } from "./TexCanvas";
-import { dispatchTextureBuild, type WorkerRequest, type WorkerResponse } from "./texture.worker";
+import { dispatchTextureBuild, type WorkerRequest, type WorkerResponse } from "./TextureDispatch";
 
 export interface PbrTextureTriple {
   albedo: RawTexture;
@@ -11,23 +11,31 @@ export interface PbrTextureTriple {
   roughness: RawTexture;
 }
 
+interface PendingJob {
+  req: WorkerRequest;
+  resolve: (res: GeneratedTextureSet) => void;
+  timer: number;
+}
+
 /**
- * Pool asynchrone utilisant un Web Worker avec fallback automatique sur le thread principal.
+ * Pool asynchrone utilisant un Web Worker avec bascule garantie (erreur ou timeout)
+ * vers le thread principal afin qu'aucune promesse de chargement ne reste jamais bloquée.
  */
 export class TexturePool {
   private worker: Worker | null = null;
   private reqCounter = 1;
-  private pending = new Map<number, (res: GeneratedTextureSet) => void>();
+  private pending = new Map<number, PendingJob>();
 
   constructor() {
     try {
       this.worker = new Worker(new URL("./texture.worker.ts", import.meta.url), { type: "module" });
       this.worker.onmessage = (ev: MessageEvent<WorkerResponse>) => {
         const d = ev.data;
-        const resolve = this.pending.get(d.reqId);
-        if (!resolve) return;
+        const job = this.pending.get(d.reqId);
+        if (!job) return;
+        window.clearTimeout(job.timer);
         this.pending.delete(d.reqId);
-        resolve({
+        job.resolve({
           size: d.size,
           albedo: new Uint8ClampedArray(d.albedo),
           normal: new Uint8ClampedArray(d.normal),
@@ -35,11 +43,30 @@ export class TexturePool {
         });
       };
       this.worker.onerror = () => {
-        this.worker?.terminate();
-        this.worker = null;
+        this.fallbackAllPending();
+      };
+      this.worker.onmessageerror = () => {
+        this.fallbackAllPending();
       };
     } catch {
       this.worker = null;
+    }
+  }
+
+  private fallbackAllPending(): void {
+    if (this.worker) {
+      try {
+        this.worker.terminate();
+      } catch {
+        // noop
+      }
+      this.worker = null;
+    }
+    const jobs = Array.from(this.pending.values());
+    this.pending.clear();
+    for (const job of jobs) {
+      window.clearTimeout(job.timer);
+      job.resolve(dispatchTextureBuild(job.req.id, job.req.size, job.req.seed));
     }
   }
 
@@ -48,17 +75,36 @@ export class TexturePool {
       return Promise.resolve(dispatchTextureBuild(id, size, seed));
     }
     const reqId = this.reqCounter++;
+    const req: WorkerRequest = { reqId, id, size, seed };
     return new Promise<GeneratedTextureSet>((resolve) => {
-      this.pending.set(reqId, resolve);
-      const req: WorkerRequest = { reqId, id, size, seed };
-      this.worker!.postMessage(req);
+      const timer = window.setTimeout(() => {
+        // Si le worker tarde ou bloque, bascule transparente sur le thread principal
+        const job = this.pending.get(reqId);
+        if (!job) return;
+        this.fallbackAllPending();
+      }, 2500);
+      this.pending.set(reqId, { req, resolve, timer });
+      try {
+        this.worker!.postMessage(req);
+      } catch {
+        this.fallbackAllPending();
+      }
     });
   }
 
   dispose(): void {
-    this.worker?.terminate();
-    this.worker = null;
+    for (const job of this.pending.values()) {
+      window.clearTimeout(job.timer);
+    }
     this.pending.clear();
+    if (this.worker) {
+      try {
+        this.worker.terminate();
+      } catch {
+        // noop
+      }
+      this.worker = null;
+    }
   }
 }
 

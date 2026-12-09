@@ -17,12 +17,13 @@ export class EchoEntity extends EntityBase {
   private stareTimer = 0;
   private chargeTimer = 0;
   private hackCount = 0;
+  private unsubTrap: () => void;
 
   constructor(startPos: Vector3, nav: Navigation, gameplay: Gameplay) {
     super("echo", "L'Écho", startPos, buildEchoModel(gameplay.ctx.scene, gameplay.ctx.world.materials), nav, gameplay);
     this.setTarget(this.pickPatrolPoint(false));
 
-    gameplay.ctx.events.on("anomaly:echoTrap", ({ pos }) => {
+    this.unsubTrap = gameplay.ctx.events.on("anomaly:echoTrap", ({ pos }) => {
       if (this.stunTimer > 0) return;
       this.position.copyFrom(pos.add(new Vector3(1.5, 0, 1.5)));
       this.state = "chase";
@@ -32,6 +33,11 @@ export class EchoEntity extends EntityBase {
       gameplay.ctx.sound.sfx.playEntityTell("echo");
       this.setTarget(gameplay.ctx.player.position);
     });
+  }
+
+  override dispose(): void {
+    this.unsubTrap();
+    super.dispose();
   }
 
   override update(dt: number): void {

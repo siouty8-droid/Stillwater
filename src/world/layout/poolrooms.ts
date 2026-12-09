@@ -95,11 +95,11 @@ export function generatePoolroomsLayout(rng: Rng): LayoutGrid {
     { id: "anomaly_zero", kind: "anomaly_zero_spot", roomId: "abyss_alcove", ...c(3.4, 13.4, 0.95), yaw: 0 },
     { id: "abyss_hatch", kind: "abyss_hatch", roomId: "abyss_alcove", ...c(2.6, 14.0, 0.1), yaw: 0 },
 
-    // Terminal du Noyau + 4 indices de code (Fin 5)
+    // Terminal du Noyau + 4 indices de code (Fin 5) — gravures plaquées contre la face intérieure des murs
     { id: "core_terminal", kind: "core_terminal", roomId: "control_core", ...c(15.3, 10.5, 1.15), yaw: -Math.PI / 2 },
-    { id: "code_0", kind: "code_spot", roomId: "west_gallery", ...c(5.0, 3.12, 1.7), yaw: 0, meta: "0" },
-    { id: "code_1", kind: "code_spot", roomId: "showers", ...c(2.5, 11.35, 1.7), yaw: Math.PI, meta: "1" },
-    { id: "code_2", kind: "code_spot", roomId: "east_gallery", ...c(12.0, 3.12, 1.7), yaw: 0, meta: "2" },
+    { id: "code_0", kind: "code_spot", roomId: "west_gallery", x: 5.5 * cs, y: 1.75, z: 3 * cs + 0.16, yaw: 0, meta: "0" },
+    { id: "code_1", kind: "code_spot", roomId: "showers", x: 1 * cs + 0.16, y: 1.75, z: 10.5 * cs, yaw: Math.PI / 2, meta: "1" },
+    { id: "code_2", kind: "code_spot", roomId: "east_gallery", x: 12.5 * cs, y: 1.75, z: 3 * cs + 0.16, yaw: 0, meta: "2" },
     { id: "radio_1047", kind: "radio_1047", roomId: "maintenance", ...c(15.8, 2.2, 0.95), yaw: -Math.PI / 2, meta: "3" },
 
     // Pompes de vidange (2)
@@ -123,7 +123,7 @@ export function generatePoolroomsLayout(rng: Rng): LayoutGrid {
 
     // Easter Eggs : Chaise Maître-Nageur, Miroir Retardé, Canard #37
     { id: "lifeguard_chair", kind: "lifeguard_chair", roomId: "main_pool", ...c(5.6, 5.6, 0), yaw: Math.PI * 0.25 },
-    { id: "mirror_spot", kind: "mirror_spot", roomId: "lockers", ...c(2.35, 6.4, 1.45), yaw: -Math.PI / 2 },
+    { id: "mirror_spot", kind: "mirror_spot", roomId: "lockers", x: 3 * cs - 0.18, y: 1.45, z: 6.5 * cs, yaw: -Math.PI / 2 },
     { id: "duck_37", kind: "duck_spot", roomId: chosenDuck.roomId, x: chosenDuck.x, y: chosenDuck.y, z: chosenDuck.z, yaw: rng.range(0, Math.PI * 2) },
 
     // 18 emplacements d'anomalies bien répartis (solvables et atteignables)

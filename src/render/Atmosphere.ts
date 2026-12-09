@@ -13,11 +13,11 @@ export interface AtmospherePreset {
 
 const PRESETS: Record<StratumId, AtmospherePreset> = {
   poolrooms: {
-    clearColor: [0.68, 0.78, 0.82],
-    fogColor: [0.64, 0.76, 0.80],
-    fogDensity: 0.014,
-    ambientIntensity: 1.05,
-    causticsStrength: 0.52,
+    clearColor: [0.58, 0.70, 0.75],
+    fogColor: [0.56, 0.69, 0.74],
+    fogDensity: 0.015,
+    ambientIntensity: 0.90,
+    causticsStrength: 0.48,
   },
   annexe: {
     clearColor: [0.22, 0.21, 0.14],
@@ -36,11 +36,11 @@ const PRESETS: Record<StratumId, AtmospherePreset> = {
 };
 
 const DREAM_PRESET: AtmospherePreset = {
-  clearColor: [0.76, 0.82, 0.94],
-  fogColor: [0.80, 0.76, 0.92],
-  fogDensity: 0.011,
-  ambientIntensity: 1.18,
-  causticsStrength: 0.68,
+  clearColor: [0.68, 0.74, 0.86],
+  fogColor: [0.72, 0.68, 0.84],
+  fogDensity: 0.012,
+  ambientIntensity: 0.96,
+  causticsStrength: 0.58,
 };
 
 export class Atmosphere {

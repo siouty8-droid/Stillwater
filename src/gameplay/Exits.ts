@@ -24,6 +24,7 @@ export class ExitsSystem {
   echoHackCount = 0;
   private triggered = false;
   private onOpenCodePad: ((expectedCode: string, onSuccess: () => void) => void) | null = null;
+  private unsub: () => void;
 
   constructor(
     private readonly ctx: GameplayContext,
@@ -35,10 +36,14 @@ export class ExitsSystem {
     private readonly interactions: InteractionSystem,
     private readonly getRunTimeSec: () => number,
   ) {
-    this.ctx.events.on("entity:echoHack", ({ count }) => {
+    this.unsub = this.ctx.events.on("entity:echoHack", ({ count }) => {
       this.echoHackCount = count;
     });
     this.registerExits();
+  }
+
+  dispose(): void {
+    this.unsub();
   }
 
   setCodePadHandler(cb: (expectedCode: string, onSuccess: () => void) => void): void {
